@@ -19,17 +19,21 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/cmake_utilities.cmake)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Symlink the compile command output to the source dir, where clangd will find
-# it.
+# it. Unprivileged symlink creation on Windows requires Developer Mode and
+# fails without it, so skip the link there -- the build-dir
+# compile_commands.json still works for clangd and IDEs.
 set(rv3_compile_commands_file "${CMAKE_BINARY_DIR}/compile_commands.json")
 set(rv3_compile_commands_link "${CMAKE_SOURCE_DIR}/compile_commands.json")
-message(
-  STATUS
-    "Creating symlink from \"${rv3_compile_commands_file}\" to \"${rv3_compile_commands_link}\"..."
-)
-rv3_execute_non_fatal_process(COMMAND "${CMAKE_COMMAND}" -E rm -f
-                              "${rv3_compile_commands_link}")
-rv3_execute_non_fatal_process(COMMAND "${CMAKE_COMMAND}" -E touch
-                              "${rv3_compile_commands_file}")
-rv3_execute_non_fatal_process(
-  COMMAND "${CMAKE_COMMAND}" -E create_symlink "${rv3_compile_commands_file}"
-  "${rv3_compile_commands_link}")
+if(NOT CMAKE_HOST_WIN32)
+  message(
+    STATUS
+      "Creating symlink from \"${rv3_compile_commands_file}\" to \"${rv3_compile_commands_link}\"..."
+  )
+  rv3_execute_non_fatal_process(COMMAND "${CMAKE_COMMAND}" -E rm -f
+                                "${rv3_compile_commands_link}")
+  rv3_execute_non_fatal_process(COMMAND "${CMAKE_COMMAND}" -E touch
+                                "${rv3_compile_commands_file}")
+  rv3_execute_non_fatal_process(
+    COMMAND "${CMAKE_COMMAND}" -E create_symlink "${rv3_compile_commands_file}"
+    "${rv3_compile_commands_link}")
+endif()
